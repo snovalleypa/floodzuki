@@ -84,19 +84,21 @@ export const RegionBannersModelStore = types
       } else {
         store.regionBanners.gaugeBanners.clear();
       }
-      Object.keys(response.gaugeBanners).forEach((gaugeId) => {
-        const value = response.gaugeBanners[gaugeId];
+      if (response.gaugeBanners) {
+        Object.keys(response.gaugeBanners).forEach((gaugeId) => {
+          const value = response.gaugeBanners[gaugeId];
 
-        if (!value) {
-          return;
-        }
+          if (!value) {
+            return;
+          }
 
-        store.regionBanners.gaugeBanners.set(gaugeId, {
-          id: gaugeId,
-          banner: value.banner,
-          bannerType: value.bannerType,
+          store.regionBanners.gaugeBanners.set(gaugeId, {
+            id: gaugeId,
+            banner: value.banner,
+            bannerType: value.bannerType,
+          });
         });
-      });
+      }
     };
 
     return {
