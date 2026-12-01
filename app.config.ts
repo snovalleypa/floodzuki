@@ -93,11 +93,9 @@ export default {
     },
     userInterfaceStyle: "light",
   },
+  runtimeVersion: { policy: "fingerprint" },
   updates: {
     url: "https://u.expo.dev/0f52b777-109a-423d-a18b-1ccfb5dea8e0",
-    requestHeaders: {
-      "expo-channel-name": "production",
-    },
   },
   plugins: [
     "@react-native-community/datetimepicker",
