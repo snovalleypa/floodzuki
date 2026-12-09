@@ -1,6 +1,6 @@
 {
   "name": "floodzuki",
-  "version": "1.0.41",
+  "version": "1.0.42",
   "private": true,
   "scripts": {
     "start": "expo start --dev-client",
