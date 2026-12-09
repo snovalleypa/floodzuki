@@ -7,7 +7,7 @@ const ngrokUrl = `${process.env.EXPO_TUNNEL_SUBDOMAIN}.ngrok.io`;
 export default {
   name: "Floodzilla",
   slug: "floodzuki",
-  scheme: "floodzuki",
+  scheme: ["floodzuki", "com.floodzilla.floodzuki"],
   jsEngine: "hermes",
   icon: "./assets/app-icon/ios-universal.png",
   newArchEnabled: true,
@@ -63,6 +63,13 @@ export default {
           host: "floodzuki.ngrok.io",
         },
         category: ["BROWSABLE", "DEFAULT"],
+      },
+      {
+        action: "VIEW",
+        category: ["BROWSABLE", "DEFAULT"],
+        data: {
+          scheme: "com.floodzilla.floodzuki",
+        },
       },
       {
         action: "VIEW",
