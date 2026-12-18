@@ -83,7 +83,7 @@ const BaseConfig: {
   // server-side later; the data service is the single swap point.
   NOAA_MAP_QUANTILES_URL: string;
   RATING_TABLE_MIRROR_BASE_URL: string;
-  USGS_RATING_TABLE_URL: string;
+  USGS_RATING_TABLE_BASE_URL: string;
   MAP_QUANTILES_CACHE_TTL: number;
 
   PASSWORD_MIN_LENGTH: number;
@@ -131,7 +131,7 @@ const BaseConfig: {
   // floodzilla.com mirror of the USGS rating tables (`<site_no>.txt`, same exsa
   // text), tried before USGS, whose endpoint is behind an AWS WAF bot challenge.
   RATING_TABLE_MIRROR_BASE_URL: "https://floodzilla.com/files/prediction/ratings/",
-  USGS_RATING_TABLE_URL: "https://waterdata.usgs.gov/nwisweb/get_ratings",
+  USGS_RATING_TABLE_BASE_URL: "https://api.waterdata.usgs.gov/stac-files/ratings/",
   MAP_QUANTILES_CACHE_TTL: 15 * 60 * 1000, // ms
 
   PASSWORD_MIN_LENGTH: 8,

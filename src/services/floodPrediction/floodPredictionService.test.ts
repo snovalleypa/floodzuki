@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import CONSTANTS_FIXTURE from "@services/floodPrediction/__tests__/fixtures/floodPredictionConstants.json";
 
+import Config from "@config/config";
+
 import { __resetConstantsForTest, __setConstantsForTest } from "./constantsSource";
 import {
   __resetFloodPredictionCaches,
@@ -9,6 +11,7 @@ import {
   getFloodProbability,
   getGaugeConstants,
   hasFloodProbabilityFailed,
+  ratingTableUrls,
 } from "./floodPredictionService";
 
 const RATING = [
@@ -29,7 +32,7 @@ const QUANTILES = {
 };
 
 const MIRROR = "floodzilla.com/files/prediction/ratings/";
-const USGS = "waterdata.usgs.gov/nwisweb/get_ratings";
+const USGS = "api.waterdata.usgs.gov/stac-files/ratings/";
 // Either rating-table source: the floodzilla.com mirror or USGS direct.
 const isRatingUrl = (url: string) => url.includes(MIRROR) || url.includes(USGS);
 
@@ -76,8 +79,8 @@ describe("getFloodProbability", () => {
     expect(ratingCalls.length).toBe(1);
   });
 
-  // Rating-table sources, in order: floodzilla.com mirror → USGS direct (behind
-  // an AWS WAF bot challenge) → last known-good copy in storage. A failed or
+  // Rating-table sources, in order: floodzilla.com mirror → USGS direct (the
+  // Water Data STAC file endpoint) → last known-good copy in storage. A failed or
   // unparseable table must never produce a probability: an empty table makes
   // every curve height NaN, which used to fall through to a false ">90%".
   describe("rating-table sources and bad responses", () => {
@@ -85,8 +88,8 @@ describe("getFloodProbability", () => {
     type Source = { ok: boolean; body: string; status?: number };
     const GOOD: Source = { ok: true, body: RATING };
     const NOT_FOUND: Source = { ok: false, body: "Not Found", status: 404 };
-    // USGS's WAF challenge: an empty 202.
-    const CHALLENGE: Source = { ok: true, body: "", status: 202 };
+    // A 2xx with no body (what a bot challenge or a broken proxy serves).
+    const EMPTY: Source = { ok: true, body: "", status: 202 };
 
     function fetchWith(sources: { mirror: Source; usgs: Source }, quantilesOk = true) {
       return jest.fn((url: string) => {
@@ -105,15 +108,59 @@ describe("getFloodProbability", () => {
     const calledUrls = () => (globalThis.fetch as jest.Mock).mock.calls.map((c) => String(c[0]));
 
     it("uses the mirror first and skips USGS when it succeeds", async () => {
-      (globalThis as any).fetch = fetchWith({ mirror: GOOD, usgs: CHALLENGE });
+      (globalThis as any).fetch = fetchWith({ mirror: GOOD, usgs: EMPTY });
       expect(await getFloodProbability("USGS-38", 44.6)).not.toBeNull();
       expect(calledUrls()).toContain(`https://${MIRROR}12144500.txt`);
       expect(calledUrls().some((u) => u.includes(USGS))).toBe(false);
     });
 
-    it("falls back to USGS when the mirror is missing", async () => {
-      (globalThis as any).fetch = fetchWith({ mirror: NOT_FOUND, usgs: GOOD });
-      expect(await getFloodProbability("USGS-38", 44.6)).not.toBeNull();
+    it("builds the mirror URL, then the USGS STAC URL, for a site", () => {
+      expect(ratingTableUrls("12149000")).toEqual([
+        "https://floodzilla.com/files/prediction/ratings/12149000.txt",
+        "https://api.waterdata.usgs.gov/stac-files/ratings/USGS.12149000.exsa.rdb",
+      ]);
+    });
+
+    it("adds a missing trailing slash to either base URL", () => {
+      const original = { ...Config };
+      Config.RATING_TABLE_MIRROR_BASE_URL = "https://mirror.example/ratings";
+      Config.USGS_RATING_TABLE_BASE_URL = "https://usgs.example/ratings";
+      try {
+        expect(ratingTableUrls("12149000")).toEqual([
+          "https://mirror.example/ratings/12149000.txt",
+          "https://usgs.example/ratings/USGS.12149000.exsa.rdb",
+        ]);
+      } finally {
+        Object.assign(Config, original);
+      }
+    });
+
+    it.each([
+      [
+        "missing (404)",
+        () => Promise.resolve({ ok: false, status: 404, text: () => Promise.resolve("Not Found") }),
+      ],
+      [
+        "unreachable (fetch rejects)",
+        () => Promise.reject(new TypeError("Network request failed")),
+      ],
+    ])("falls back to the USGS STAC URL when the mirror is %s", async (_label, mirrorResponse) => {
+      (globalThis as any).fetch = jest.fn((url: string) => {
+        if (url.includes(MIRROR)) {
+          return mirrorResponse();
+        }
+        if (isRatingUrl(url)) {
+          return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(RATING) });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(QUANTILES) });
+      });
+      // SVPA-25 (Carnation) is predicted from USGS 12149000.
+      expect(await getFloodProbability("SVPA-25")).not.toBeNull();
+      const ratingUrls = calledUrls().filter(isRatingUrl);
+      expect(ratingUrls).toEqual([
+        `https://${MIRROR}12149000.txt`,
+        `https://${USGS}USGS.12149000.exsa.rdb`,
+      ]);
     });
 
     it("falls back to the stored copy when every source fails", async () => {
@@ -122,7 +169,7 @@ describe("getFloodProbability", () => {
       const fresh = getCachedFloodProbability("USGS-38", 44.6);
       // ...so a later session with both sources down still computes the same result.
       __resetFloodPredictionCaches();
-      (globalThis as any).fetch = fetchWith({ mirror: NOT_FOUND, usgs: CHALLENGE });
+      (globalThis as any).fetch = fetchWith({ mirror: NOT_FOUND, usgs: EMPTY });
       expect(await getFloodProbability("USGS-38", 44.6)).toEqual(fresh);
     });
 
@@ -135,7 +182,7 @@ describe("getFloodProbability", () => {
         "an OK error page with no rating rows",
         { mirror: NOT_FOUND, usgs: { ok: true, body: ERROR_PAGE } },
       ],
-      ["the WAF challenge (empty 202)", { mirror: NOT_FOUND, usgs: CHALLENGE }],
+      ["an empty 2xx body", { mirror: NOT_FOUND, usgs: EMPTY }],
     ])("rejects with no stored copy on %s, and marks it failed", async (_label, sources) => {
       (globalThis as any).fetch = fetchWith(sources);
       await expect(getFloodProbability("SVPA-25")).rejects.toThrow();
@@ -172,7 +219,7 @@ describe("getFloodProbability", () => {
     });
 
     it("retries after a failure and clears the failed mark on success", async () => {
-      (globalThis as any).fetch = fetchWith({ mirror: NOT_FOUND, usgs: CHALLENGE });
+      (globalThis as any).fetch = fetchWith({ mirror: NOT_FOUND, usgs: EMPTY });
       await expect(getFloodProbability("USGS-38", 44.6)).rejects.toThrow();
       (globalThis as any).fetch = mockFetch();
       expect(await getFloodProbability("USGS-38", 44.6)).not.toBeNull();
