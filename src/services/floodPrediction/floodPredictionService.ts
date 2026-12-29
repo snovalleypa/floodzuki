@@ -86,16 +86,18 @@ export function getGaugeConstants(locationId?: string): FloodPredictionGauge | n
 const RATING_STORAGE_KEY_PREFIX = "flood-prediction-rating-v1-";
 
 /**
- * Rating-table sources, tried in order. The floodzilla.com mirror comes first:
- * USGS fronts `get_ratings` with an AWS WAF bot challenge (an empty 202 with
- * `x-amzn-waf-action: challenge`, or a 403) that an app `fetch()` can't pass. The
- * mirror serves the same USGS "exsa" text, so one parser handles both.
+ * Rating-table sources, tried in order. The floodzilla.com mirror comes first so
+ * a USGS outage or rate limit doesn't take the flood cards down; USGS direct is
+ * the fallback. That is the Water Data STAC file endpoint
+ * (`USGS.<site_no>.exsa.rdb`): CORS-open, no key, no bot challenge. It replaced
+ * `nwisweb/get_ratings`, which USGS retired (403 on every request). The mirror
+ * serves the same USGS "exsa" RDB text, so one parser handles both.
  */
-function ratingTableUrls(usgsSiteId: string): string[] {
-  const mirror = Config.RATING_TABLE_MIRROR_BASE_URL;
+export function ratingTableUrls(usgsSiteId: string): string[] {
+  const withSlash = (base: string) => (base.endsWith("/") ? base : base + "/");
   return [
-    `${mirror.endsWith("/") ? mirror : mirror + "/"}${usgsSiteId}.txt`,
-    `${Config.USGS_RATING_TABLE_URL}?site_no=${usgsSiteId}&file_type=exsa`,
+    `${withSlash(Config.RATING_TABLE_MIRROR_BASE_URL)}${usgsSiteId}.txt`,
+    `${withSlash(Config.USGS_RATING_TABLE_BASE_URL)}USGS.${usgsSiteId}.exsa.rdb`,
   ];
 }
 

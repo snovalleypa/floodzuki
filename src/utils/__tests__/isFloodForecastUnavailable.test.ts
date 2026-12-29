@@ -12,12 +12,16 @@ import {
 
 import { isFloodForecastUnavailable } from "../useFloodProbability";
 
-// Every source down: mirror 404, USGS WAF challenge (empty 202), no stored copy.
+// Every source down: mirror 404, USGS an empty 202, no stored copy.
 const failingFetch = jest.fn((url: string) =>
   Promise.resolve(
     url.includes("map-quantiles")
       ? { ok: true, json: () => Promise.resolve({}) }
-      : { ok: url.includes("get_ratings"), status: 202, text: () => Promise.resolve("") }
+      : {
+          ok: url.includes("api.waterdata.usgs.gov/stac-files/ratings/"),
+          status: 202,
+          text: () => Promise.resolve(""),
+        }
   )
 );
 
