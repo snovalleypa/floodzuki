@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ErrorBoundaryProps, Link, Redirect, useRouter } from "expo-router";
+import { ErrorBoundaryProps, Redirect, useRouter } from "expo-router";
 import { useGoBack } from "@utils/useGoBack";
 import { KeyboardAvoidingView, Platform } from "react-native";
 
@@ -9,7 +9,7 @@ import { ErrorDetails } from "@components/ErrorDetails";
 import TitleWithBackButton from "@components/TitleWithBackButton";
 import { ROUTES } from "app/_layout";
 import { Spacing } from "@common-ui/constants/spacing";
-import { Card, CardContent, CardFooter } from "@common-ui/components/Card";
+import { Card, CardContent } from "@common-ui/components/Card";
 import { Cell, Row, RowOrCell, Spacer } from "@common-ui/components/Common";
 import { Input } from "@common-ui/components/Input";
 import { SimpleLinkButton, SolidButton } from "@common-ui/components/Button";
@@ -37,6 +37,7 @@ const VerifyPhoneNumberScreen = observer(function VerifyPhoneNumberScreen() {
 
   const [codeSent, setCodeSent] = useState(false);
   const [codeVerified, setCodeVerified] = useState(false);
+  const [triedToVerify, setTriedToVerify] = useState(false);
 
   // Phone presence validation
   const fieldsToValidate = useMemo(() => ({ phone }), [phone]);
@@ -59,18 +60,19 @@ const VerifyPhoneNumberScreen = observer(function VerifyPhoneNumberScreen() {
   }
 
   const sendPhoneVerificationCode = async () => {
-    await authSessionStore.sendPhoneVerificationCode({ phone });
-
-    setCodeSent(true);
+    const success = await authSessionStore.sendPhoneVerificationCode(t, { phone });
+    setCodeSent(success);
+    setTriedToVerify(false);
   };
 
   const submitCodeVerification = async () => {
-    await authSessionStore.verifyPhoneCode({ phone, code });
-
-    // Update user info
-    await authSessionStore.reauthenticate();
-
-    setCodeVerified(true);
+    setTriedToVerify(true);
+    const success = await authSessionStore.verifyPhoneCode(t, { phone, code });
+    if (success) {
+      // Update user info
+      await authSessionStore.reauthenticate();
+      setCodeVerified(true);
+    }
   };
 
   const openPrivacyPolicy = () => {
@@ -114,7 +116,7 @@ const VerifyPhoneNumberScreen = observer(function VerifyPhoneNumberScreen() {
                 />
               </Cell>
             </RowOrCell>
-            <If condition={authSessionStore.isError}>
+            <If condition={authSessionStore.isError && !triedToVerify}>
               <ErrorMessage errorText={authSessionStore.errorMessage} />
             </If>
             <Row align="space-evenly" top={Spacing.small} bottom={Spacing.small}>
@@ -164,6 +166,9 @@ const VerifyPhoneNumberScreen = observer(function VerifyPhoneNumberScreen() {
                     />
                   </Cell>
                 </RowOrCell>
+                <If condition={authSessionStore.isError && triedToVerify}>
+                  <ErrorMessage errorText={authSessionStore.errorMessage} />
+                </If>
                 <Row align="space-evenly" top={Spacing.small} bottom={Spacing.large}>
                   <SolidButton
                     disabled={!isCodeValid}

@@ -119,13 +119,25 @@ export const DEFAULT_API_CONFIG: ApiConfig = {
   timeout: 10000,
 };
 
+// This can take extra time because it has the extra server-side round trip to fetch the email contents.
+const SEND_VERIFICATION_EMAIL_TIMEOUT = 30000;
+
+// This can take extra time because it has the extra server-side round trip to fetch the email contents.
+const FORGOT_PASSWORD_EMAIL_TIMEOUT = 30000;
+
 async function genericRequest<T>(
   requestType: "get" | "post" | "put" | "delete",
   api: ApisauceInstance,
   url: string,
-  params?: { [key: string]: any } | string
+  params?: { [key: string]: any } | string,
+  timeout?: number
 ): Promise<{ kind: "ok"; data: T } | GeneralApiProblem> {
-  const response: ApiResponse<T> = await api[requestType](url, params);
+  let response: ApiResponse<T>;
+  if (timeout) {
+    response = await api[requestType](url, params, { timeout });
+  } else {
+    response = await api[requestType](url, params);
+  }
 
   if (!response.ok) {
     const problem = getGeneralApiProblem(response);
@@ -152,17 +164,19 @@ async function genericRequest<T>(
 async function genericGetRequest<T>(
   api: ApisauceInstance,
   url: string,
-  params?: { [key: string]: any }
+  params?: { [key: string]: any },
+  timeout?: number
 ) {
-  return await genericRequest<T>("get", api, url, params);
+  return await genericRequest<T>("get", api, url, params, timeout);
 }
 
 async function genericPostRequest<T>(
   api: ApisauceInstance,
   url: string,
-  params?: { [key: string]: any } | string
+  params?: { [key: string]: any } | string,
+  timeout?: number
 ) {
-  return await genericRequest<T>("post", api, url, JSON.stringify(params));
+  return await genericRequest<T>("post", api, url, JSON.stringify(params), timeout);
 }
 
 async function genericPutRequest<T>(
@@ -382,7 +396,12 @@ export class Api {
   async forgotPassword<T>(params: ForgotPasswordParams) {
     this.apisauce.setBaseURL(Config.AUTH_BASE_URL);
 
-    return await genericPostRequest<T>(this.apisauce, Config.API.auth.FORGOTPASSWORD_URL, params);
+    return await genericPostRequest<T>(
+      this.apisauce,
+      Config.API.auth.FORGOTPASSWORD_URL,
+      params,
+      FORGOT_PASSWORD_EMAIL_TIMEOUT
+    );
   }
 
   async setPassword<T>(params: SetPasswordParams) {
@@ -426,7 +445,12 @@ export class Api {
   async sendVerificationEmail<T>() {
     this.apisauce.setBaseURL(Config.AUTH_BASE_URL);
 
-    return await genericGetRequest<T>(this.apisauce, Config.API.auth.SENDVERIFICATIONEMAIL_URL);
+    return await genericGetRequest<T>(
+      this.apisauce,
+      Config.API.auth.SENDVERIFICATIONEMAIL_URL,
+      {},
+      SEND_VERIFICATION_EMAIL_TIMEOUT
+    );
   }
 
   async verifyEmail<T>(params: VerifyEmailParams) {

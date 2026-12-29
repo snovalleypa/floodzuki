@@ -30,6 +30,10 @@ type ErrorKind =
    */
   | { kind: "not-found" }
   /**
+   * Conflict. Generally means "username is already in use".
+   */
+  | { kind: "conflict" }
+  /**
    * All other 4xx series errors.
    */
   | { kind: "rejected" }
@@ -49,7 +53,7 @@ export type GeneralApiProblem = ErrorKind & ErrorData;
  *
  * @param response The api response.
  */
-export function getGeneralApiProblem(response: ApiResponse<any>): GeneralApiProblem | void {
+export function getGeneralApiProblem(response: ApiResponse<any>): GeneralApiProblem | null {
   switch (response.problem) {
     case "CONNECTION_ERROR":
       return { kind: "cannot-connect", data: response.data, temporary: true };
@@ -63,12 +67,16 @@ export function getGeneralApiProblem(response: ApiResponse<any>): GeneralApiProb
       return { kind: "unknown", data: response.data, temporary: true };
     case "CLIENT_ERROR":
       switch (response.status) {
+        case 400:
+          return { kind: "bad-data", data: response.data };
         case 401:
           return { kind: "unauthorized", data: response.data };
         case 403:
           return { kind: "forbidden", data: response.data };
         case 404:
           return { kind: "not-found", data: response.data };
+        case 409:
+          return { kind: "conflict", data: response.data };
         default:
           return { kind: "rejected", data: response.data };
       }

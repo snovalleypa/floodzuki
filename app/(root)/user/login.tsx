@@ -55,7 +55,7 @@ const LoginScreen = observer(function LoginScreen() {
   }
 
   const loginUser = async () => {
-    await authSessionStore.logIn({
+    await authSessionStore.logIn(t, {
       username: email,
       password,
       rememberMe,

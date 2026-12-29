@@ -62,7 +62,7 @@ const NewScreen = observer(function NewScreen() {
     }
 
     // Validate Password Confirmation
-    if (password && passwordConfirmation && passwordConfirmation !== password) {
+    if (password && passwordConfirmation !== password) {
       isValid = false;
       setValidationError(t("validations.passwordsDontMatch"));
     }
@@ -85,7 +85,7 @@ const NewScreen = observer(function NewScreen() {
   };
 
   const createAccount = async () => {
-    await authSessionStore.createAccount({
+    await authSessionStore.createAccount(t, {
       firstName,
       lastName,
       username: email,

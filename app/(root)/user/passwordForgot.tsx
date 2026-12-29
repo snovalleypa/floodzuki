@@ -43,7 +43,7 @@ const PasswordForgotScreen = observer(function PasswordForgotScreen() {
   }, []);
 
   const forgotPassword = async () => {
-    await authSessionStore.forgotPassword({
+    await authSessionStore.forgotPassword(t, {
       email,
       captchaToken: "mobile login",
     });
@@ -68,6 +68,8 @@ const PasswordForgotScreen = observer(function PasswordForgotScreen() {
       ? t("passwordforgotScreen.emailSent", { email })
       : t("passwordforgotScreen.description");
 
+  console.log("got error?: " + authSessionStore.isError);
+  console.log("error text: " + authSessionStore.errorMessage);
   return (
     <Screen>
       <PageTitle name={t("navigation.passwordForgotScreen")} />
