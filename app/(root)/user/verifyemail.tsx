@@ -32,7 +32,7 @@ const VerifyEmailScreen = observer(function VerifyEmailScreen() {
   const { userId, token } = useLocalSearchParams();
 
   const verifyEmail = async () => {
-    await authSessionStore.verifyEmail({ token: normalizeSearchParams(token) });
+    await authSessionStore.verifyEmail(t, { token: normalizeSearchParams(token) });
   };
 
   // Clear any errors when the screen is loaded

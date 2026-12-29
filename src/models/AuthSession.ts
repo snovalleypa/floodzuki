@@ -21,8 +21,10 @@ import {
 import { registerForPushNotificationsAsync } from "@services/pushNotifications";
 import { Platform } from "react-native";
 import { unregisterForNotificationsAsync } from "expo-notifications";
-import { i18n } from "@i18n/i18n";
+import { i18n, TxKeyPath } from "@i18n/i18n";
 import { logError } from "@utils/sentry";
+import { GeneralApiProblem } from "../services/apiProblem";
+import { TranslateOptions } from "i18n-js";
 
 // AuthSession
 
@@ -175,7 +177,48 @@ export const AuthSessionStoreModel = types
       store.setProp("sessionState", SessionState.notLoggedIn);
     };
 
-    const logIn = flow(function* (params: LogInParams) {
+    const handleAuthError = (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      response: GeneralApiProblem,
+      fallbackError?: string
+    ): void => {
+      let errorMsg = fallbackError ?? t("genericErrors.unknownError");
+      if (response && response.kind) {
+        switch (response.kind) {
+          case "timeout":
+            errorMsg = t("genericErrors.timeout");
+            break;
+          case "conflict":
+            errorMsg = t("genericErrors.conflict");
+            break;
+          case "unauthorized":
+            errorMsg = t("genericErrors.unauthorized");
+
+            // We inspect the text error from the server; this isn't great but it will do for our purposes...
+            if (response.data.includes("username or password was incorrect")) {
+              errorMsg = t("genericErrors.passwordError");
+            }
+            if (response.data.includes("token was invalid")) {
+              errorMsg = t("genericErrors.tokenError");
+            }
+            break;
+          case "bad-data":
+            if (response.data.toLowerCase().includes("invalid phone")) {
+              errorMsg = t("genericErrors.invalidPhoneNumber");
+            }
+            if (response.data.toLowerCase().includes("invalid token")) {
+              errorMsg = t("genericErrors.invalidVerificationCode");
+            }
+            break;
+        }
+        store.setError(errorMsg);
+      }
+    };
+
+    const logIn = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: LogInParams
+    ) {
       store.setIsFetching(true);
 
       const response = yield api.login(params);
@@ -184,13 +227,16 @@ export const AuthSessionStoreModel = types
         onAuthenticate(response.data);
       } else {
         onAuthFail();
-        store.setError(response.data ?? "Failed to log in");
+        handleAuthError(t, response, t("genericErrors.failedToLogIn"));
       }
 
       store.setIsFetching(false);
     });
 
-    const createAccount = flow(function* (params: CreateAccountParams) {
+    const createAccount = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: CreateAccountParams
+    ) {
       store.setIsFetching(true);
 
       const response = yield api.createAccount(params);
@@ -199,38 +245,47 @@ export const AuthSessionStoreModel = types
         onAuthenticate(response.data);
       } else {
         onAuthFail();
-        store.setError(response.data ?? "Failed to create account. Please try again.");
+        handleAuthError(t, response, t("genericErrors.failedToCreate"));
       }
 
       store.setIsFetching(false);
     });
 
-    const forgotPassword = flow(function* (params: ForgotPasswordParams) {
+    const forgotPassword = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: ForgotPasswordParams
+    ) {
       store.setIsFetching(true);
 
       const response = yield api.forgotPassword(params);
 
       if (response.kind !== "ok") {
-        store.setError(response.data);
+        handleAuthError(t, response, t("genericErrors.unknownError"));
       }
 
       store.setIsFetching(false);
     });
 
-    const setPassword = flow(function* (params: SetPasswordParams) {
+    const setPassword = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: SetPasswordParams
+    ) {
       store.setIsFetching(true);
 
       const response = yield api.setPassword(params);
 
       if (response.kind !== "ok") {
-        store.setError(response.data);
+        handleAuthError(t, response, t("genericErrors.passwordError"));
       }
 
       store.setIsFetching(false);
     });
 
     // Not currently used
-    const createPassword = flow(function* (params: CreatePasswordParams) {
+    const createPassword = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: CreatePasswordParams
+    ) {
       store.setIsFetching(true);
 
       const response = yield api.createPassword(params);
@@ -238,25 +293,31 @@ export const AuthSessionStoreModel = types
       if (response.kind === "ok") {
         onAuthenticate(response.data);
       } else {
-        store.setError(response.data);
+        handleAuthError(t, response);
       }
 
       store.setIsFetching(false);
     });
 
-    const resetPassword = flow(function* (params: ResetPasswordParams) {
+    const resetPassword = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: ResetPasswordParams
+    ) {
       store.setIsFetching(true);
 
       const response = yield api.resetPassword(params);
 
       if (response.kind !== "ok") {
-        store.setError(response.data);
+        handleAuthError(t, response);
       }
 
       store.setIsFetching(false);
     });
 
-    const updateProfile = flow(function* (params: UpdateProfileParams) {
+    const updateProfile = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: UpdateProfileParams
+    ) {
       store.setIsFetching(true);
 
       const response = yield api.updateProfile(params);
@@ -264,7 +325,7 @@ export const AuthSessionStoreModel = types
       if (response.kind === "ok") {
         onAuthenticate(response.data);
       } else {
-        store.setError(response.data);
+        handleAuthError(t, response);
       }
 
       store.setIsFetching(false);
@@ -305,7 +366,9 @@ export const AuthSessionStoreModel = types
       store.setIsFetching(false);
     });
 
-    const sendVerificationEmail = flow(function* () {
+    const sendVerificationEmail = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string
+    ) {
       store.setIsFetching(true);
 
       if (!store.authToken) {
@@ -316,13 +379,16 @@ export const AuthSessionStoreModel = types
       const response = yield api.sendVerificationEmail();
 
       if (response.kind !== "ok") {
-        store.setError(response.data);
+        handleAuthError(t, response);
       }
 
       store.setIsFetching(false);
     });
 
-    const verifyEmail = flow(function* (params: VerifyEmailParams) {
+    const verifyEmail = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: VerifyEmailParams
+    ) {
       store.setIsFetching(true);
 
       if (!store.authToken) {
@@ -333,49 +399,59 @@ export const AuthSessionStoreModel = types
       const response = yield api.verifyEmail(params);
 
       if (response.kind === "ok") {
-        store.user.emailVerified = true;
+        store.user!.emailVerified = true;
       } else {
-        store.setError(response.data);
+        handleAuthError(t, response);
       }
 
       store.setIsFetching(false);
     });
 
-    const sendPhoneVerificationCode = flow(function* (params: SendPhoneVerificationCodeParams) {
+    const sendPhoneVerificationCode = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: SendPhoneVerificationCodeParams
+    ) {
       store.setIsFetching(true);
 
       if (!store.authToken) {
         store.setIsFetching(false);
-        return;
+        return false;
       }
 
       const response = yield api.sendPhoneVerificationCode(params);
 
-      if (response.kind !== "ok") {
-        store.setError(response.data);
-      }
-
       store.setIsFetching(false);
+      if (response.kind !== "ok") {
+        handleAuthError(t, response);
+        return false;
+      }
+      return true;
     });
 
-    const verifyPhoneCode = flow(function* (params: VerifyPhoneParams) {
+    const verifyPhoneCode = flow(function* (
+      t: (key: TxKeyPath, options?: TranslateOptions) => string,
+      params: VerifyPhoneParams
+    ) {
       store.setIsFetching(true);
 
       if (!store.authToken) {
         store.setIsFetching(false);
-        return;
+        return false;
       }
 
       const response = yield api.verifyPhoneCode(params);
 
-      if (response.kind === "ok") {
-        store.user.phone = params.phone;
-        store.user.phoneVerified = true;
-      } else {
-        store.setError(response.data);
-      }
-
       store.setIsFetching(false);
+      if (response.kind === "ok") {
+        if (store.user) {
+          store.user.phone = params.phone;
+          store.user.phoneVerified = true;
+        }
+        return true;
+      } else {
+        handleAuthError(t, response);
+      }
+      return false;
     });
 
     const processGoogleToken = flow(function* (params: ProcessGoogleTokenParams) {

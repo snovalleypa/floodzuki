@@ -51,6 +51,20 @@ const es = {
       "Estamos trabajando en el problema.\nMientras tanto, no dudes en intentarlo de nuevo.",
     reset: "Intentar otra vez",
   },
+  genericErrors: {
+    failedToLogIn: "No se pudo iniciar sesión. Por favor, inténtalo de nuevo.",
+    failedToCreate: "No se pudo crear la cuenta. Por favor, inténtalo de nuevo.",
+    unknownError: "Se ha producido un error desconocido.",
+    timeout: "La operación ha superado el tiempo límite. Por favor, inténtalo de nuevo.",
+    unauthorized: "Permiso denegado.",
+    conflict:
+      "Ya existe un usuario con esa dirección de correo electrónico. Por favor, utiliza otra.",
+    passwordError: "El nombre de usuario o la contraseña eran incorrectos.",
+    tokenError:
+      "Este enlace para restablecer la contraseña ha caducado. Por favor, dirígete a «¿Olvidaste tu contraseña?» para intentarlo de nuevo.",
+    invalidPhoneNumber: "Número de teléfono no válido.",
+    invalidVerificationCode: "Código de verificación telefónica no válido.",
+  },
   navigation: {
     homeScreen: "Medidores",
     forecastScreen: "Pronóstico",
@@ -124,6 +138,15 @@ const es = {
   },
   profileScreen: {
     title: "Perfil",
+    linkedToLogin: "Vinculado a la cuenta de {{loginProvider}}:",
+    phone: "Teléfono:",
+    updatePhone: "  (Actualizar...)",
+    enterPhone: "Introduce tu número de teléfono para recibir alertas por SMS",
+    update: "Actualizar",
+    updated: "¡Actualizado!",
+    deleteAccount: "Eliminar cuenta",
+    deleteConfirmation:
+      "¿Estás seguro de que quieres eliminar tu cuenta? Esta acción no se puede deshacer.",
   },
   aboutScreen: {
     manageNotitifications: "Administrar notificaciones de inundaciones",
@@ -154,7 +177,7 @@ const es = {
     sendSmsAlerts: "Enviar alertas por SMS a",
     changePhone: "(Cambiar número de teléfono)",
     emailSent:
-      "Se ha enviado un correo electrónico a {email}. Haz clic en el enlace de ese correo electrónico para verificar tu dirección de correo electrónico.",
+      "Se ha enviado un correo electrónico a {{email}}. Haz clic en el enlace de ese correo electrónico para verificar tu dirección de correo electrónico.",
     verifyEmailTitle: "Verificar dirección de correo electrónico",
     forecasts: "Pronósticos",
     forecastsTitle: "Floodzilla puede enviarte pronósticos de ríos.",

@@ -49,6 +49,19 @@ const en = {
     friendlySubtitle: "We're working on the problem.\nIn the meantime - feel free to try again.",
     reset: "Try again",
   },
+  genericErrors: {
+    failedToLogIn: "Failed to log in. Please try again.",
+    failedToCreate: "Failed to create account. Please try again.",
+    unknownError: "An unknown error occurred.",
+    timeout: "The operation timed out. Please try again.",
+    unauthorized: "Permission denied.",
+    conflict: "A user with that email address already exists. Please use another.",
+    passwordError: "The username or password was incorrect.",
+    tokenError:
+      'This Reset Password link has expired.  Please go to "Forgot Password" to try again.',
+    invalidPhoneNumber: "Invalid phone number.",
+    invalidVerificationCode: "Invalid phone verification code.",
+  },
   navigation: {
     homeScreen: "Gauges",
     forecastScreen: "Forecast",
@@ -121,6 +134,15 @@ const en = {
   },
   profileScreen: {
     title: "Profile",
+    linkedToLogin: "Linked to {{loginProvider}} account:",
+    phone: "Phone:",
+    updatePhone: "  (Update...)",
+    enterPhone: "Enter phone number for SMS alerts",
+    update: "Update",
+    updated: "Updated!",
+    deleteAccount: "Delete Account",
+    deleteConfirmation:
+      "Are you sure you want to delete your account? This action cannot be undone.",
   },
   aboutScreen: {
     manageNotitifications: "Manage flooding notifications",
@@ -150,7 +172,7 @@ const en = {
     sendSmsAlerts: "Send alerts via SMS to",
     changePhone: "(Change Phone Number)",
     emailSent:
-      "An email has been sent to {email}. Please click on the link in that email to verify your email address.",
+      "An email has been sent to {{email}}. Please click on the link in that email to verify your email address.",
     verifyEmailTitle: "Verify Email Address",
     forecasts: "Forecasts",
     forecastsTitle: "Floodzilla can send you river forecasts.",

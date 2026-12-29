@@ -41,7 +41,7 @@ const ResetPasswordScreen = observer(function ResetPasswordScreen() {
 
     setSuccessMessage("");
 
-    await authSessionStore.resetPassword({
+    await authSessionStore.resetPassword(t, {
       userId: normalizeSearchParams(userId),
       code: normalizeSearchParams(code),
       newPassword: params.newPassword,

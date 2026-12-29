@@ -78,7 +78,7 @@ const ProfileScreen = observer(function ProfileScreen() {
       return;
     }
 
-    await authSessionStore.updateProfile({
+    await authSessionStore.updateProfile(t, {
       email,
       firstName,
       lastName,
@@ -88,18 +88,27 @@ const ProfileScreen = observer(function ProfileScreen() {
   };
 
   const onAccountRemove = () => {
-    Alert.alert(
-      "Delete Account",
-      "Are you sure you want to delete your account? This action cannot be undone.",
-      [
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-        { text: "Delete", onPress: deleteAccount },
-      ],
-      { cancelable: false }
-    );
+    if (isMobile) {
+      Alert.alert(
+        t("profileScreen.deleteAccount"),
+        t("profileScreen.deleteConfirmation"),
+        [
+          {
+            text: t("common.cancel"),
+            style: "cancel",
+          },
+          { text: t("common.delete"), onPress: deleteAccount },
+        ],
+        { cancelable: false }
+      );
+    } else {
+      const alertText = `${t("profileScreen.deleteAccount")}\n\n${t(
+        "profileScreen.deleteConfirmation"
+      )}`;
+      if (window.confirm(alertText)) {
+        deleteAccount();
+      }
+    }
   };
 
   const deleteAccount = async () => {
@@ -125,21 +134,23 @@ const ProfileScreen = observer(function ProfileScreen() {
           <If condition={authSessionStore.hasLoginProvider}>
             <Cell>
               <RegularText align="center">
-                Linked to {authSessionStore.loginProvider} account:
+                {t("profileScreen.linkedToLogin", {
+                  loginProvider: authSessionStore.loginProvider,
+                })}
               </RegularText>
             </Cell>
           </If>
           <CardContent>
             <RowOrCell bottom={Spacing.small}>
               <Cell flex={1}>
-                <MediumText>First Name:</MediumText>
+                <MediumText>{t("newScreen.firstName")}</MediumText>
               </Cell>
               <Cell flex={5}>
                 <Ternary condition={authSessionStore.hasLoginProvider}>
-                  <RegularText text={firstName} />
+                  <RegularText text={firstName || undefined} />
                   <Input
-                    value={firstName}
-                    placeholder="First Name"
+                    value={firstName || ""}
+                    placeholder={t("newScreen.firstNamePlaceholder")}
                     onChangeText={onFirstNameChange}
                   />
                 </Ternary>
@@ -147,25 +158,29 @@ const ProfileScreen = observer(function ProfileScreen() {
             </RowOrCell>
             <RowOrCell bottom={Spacing.small}>
               <Cell flex={1}>
-                <MediumText>Last Name:</MediumText>
+                <MediumText>{t("newScreen.lastName")}</MediumText>
               </Cell>
               <Cell flex={5}>
                 <Ternary condition={authSessionStore.hasLoginProvider}>
-                  <RegularText text={lastName} />
-                  <Input value={lastName} placeholder="Last Name" onChangeText={onLastNameChange} />
+                  <RegularText text={lastName || undefined} />
+                  <Input
+                    value={lastName || ""}
+                    placeholder={t("newScreen.lastNamePlaceholder")}
+                    onChangeText={onLastNameChange}
+                  />
                 </Ternary>
               </Cell>
             </RowOrCell>
             <RowOrCell bottom={Spacing.small}>
               <Cell flex={1}>
-                <MediumText>Email:</MediumText>
+                <MediumText>{t("newScreen.email")}</MediumText>
               </Cell>
               <Cell flex={5}>
                 <Ternary condition={authSessionStore.hasLoginProvider}>
                   <RegularText text={email} />
                   <Input
-                    value={email}
-                    placeholder="Email"
+                    value={email || ""}
+                    placeholder={t("newScreen.emailPlaceholder")}
                     onChangeText={onEmailChange}
                     keyboardType="email-address"
                   />
@@ -174,7 +189,7 @@ const ProfileScreen = observer(function ProfileScreen() {
             </RowOrCell>
             <RowOrCell bottom={Spacing.small}>
               <Cell flex={1}>
-                <MediumText>Phone:</MediumText>
+                <MediumText>{t("profileScreen.phone")}</MediumText>
               </Cell>
               <Cell flex={5}>
                 <RegularText>
@@ -183,8 +198,8 @@ const ProfileScreen = observer(function ProfileScreen() {
                     color={Colors.lightBlue}
                     text={
                       authSessionStore.userPhone
-                        ? "  (Update...)"
-                        : "Enter phone number for SMS alerts"
+                        ? t("profileScreen.updatePhone")
+                        : t("profileScreen.enterPhone")
                     }
                     onPress={updatePhone}
                   />
@@ -193,13 +208,13 @@ const ProfileScreen = observer(function ProfileScreen() {
             </RowOrCell>
             <RowOrCell bottom={Spacing.small}>
               <Cell flex={1}>
-                <MediumText>Password:</MediumText>
+                <MediumText>{t("newScreen.password")}</MediumText>
               </Cell>
               <Cell flex={5}>
                 <RegularText>
                   <SimpleLinkButton
                     color={Colors.lightBlue}
-                    text="Change Password"
+                    text={t("navigation.passwordSetScreen")}
                     onPress={changePassword}
                   />
                 </RegularText>
@@ -209,31 +224,29 @@ const ProfileScreen = observer(function ProfileScreen() {
               <ErrorMessage errorText={authSessionStore.errorMessage} />
             </If>
             <If condition={submitted && !authSessionStore.isError}>
-              <SuccessMessage successText="Updated!" />
+              <SuccessMessage successText={t("profileScreen.updated")} />
             </If>
           </CardContent>
           <CardFooter>
-            <SolidButton
-              disabled={!isFormValid}
-              isLoading={authSessionStore.isFetching}
-              minWidth={Spacing.extraExtraHuge}
-              title="Update"
-              selfAlign="center"
-              onPress={submit}
-            />
-            <If condition={isMobile}>
-              <Spacer size={Spacing.large} />
-              <Separator />
-              <LinkButton
-                type="danger"
-                top={Spacing.medium}
+            <If condition={!authSessionStore.hasLoginProvider}>
+              <SolidButton
+                disabled={!isFormValid}
                 isLoading={authSessionStore.isFetching}
                 minWidth={Spacing.extraExtraHuge}
-                title="Delete Account"
+                title={t("profileScreen.update")}
                 selfAlign="center"
-                onPress={onAccountRemove}
+                onPress={submit}
               />
             </If>
+            <LinkButton
+              type="danger"
+              top={Spacing.medium}
+              isLoading={authSessionStore.isFetching}
+              minWidth={Spacing.extraExtraHuge}
+              title={t("profileScreen.deleteAccount")}
+              selfAlign="center"
+              onPress={onAccountRemove}
+            />
           </CardFooter>
         </Card>
       </Content>

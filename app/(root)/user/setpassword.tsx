@@ -28,7 +28,7 @@ const SetPasswordScreen = observer(function SetPasswordScreen() {
   const onSubmit = async (params: PasswordSubmitActionProps) => {
     setSuccessMessage("");
 
-    await authSessionStore.setPassword(params);
+    await authSessionStore.setPassword(t, params);
 
     if (authSessionStore.isError) {
       return;

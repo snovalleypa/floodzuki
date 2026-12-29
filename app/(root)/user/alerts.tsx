@@ -75,7 +75,7 @@ const AlertSettingsCard = observer(function AlertSettings() {
   const verifyEmail = async () => {
     setIsEmailSent(false);
 
-    await authSessionStore.sendVerificationEmail();
+    await authSessionStore.sendVerificationEmail(t);
 
     setIsEmailSent(true);
   };
